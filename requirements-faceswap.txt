@@ -1,0 +1,5 @@
+# Engine "InsightFace Local" (chế độ Chỉ Thay Mặt) — cài thêm sau requirements.txt:
+#   .\.venv\Scripts\pip.exe install -r requirements-faceswap.txt
+# Trên Windows, insightface cần "Microsoft C++ Build Tools" để build (hoặc dùng wheel dựng sẵn cho Python 3.12).
+# Tách riêng để lỗi build insightface không làm hỏng việc cài các thư viện chính.
+insightface==0.7.3

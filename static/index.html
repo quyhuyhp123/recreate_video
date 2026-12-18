@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DanceSwap AI Studio — Thay Mặt, Thay Quần Áo &amp; Nhân Vật Video TikTok / YouTube</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">DS</div>
+      <div>
+        <h1>DanceSwap AI Studio</h1>
+        <p>Thay nhân vật • Thay mặt (InsightFace / FaceFusion) • Thay quần áo — Hỗ trợ TikTok &amp; YouTube</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="btnDemoPreset" class="btn btn-ghost" title="Chọn nhanh chế độ Demo Offline để test không tốn phí">
+        Chế độ Test Offline (Free)
+      </button>
+      <button id="btnOpenSettings" class="btn btn-secondary">
+        Cài đặt API Key / FaceFusion / Colab
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- STEP 0: 4 TASK MODES + SMART MODEL RECOMMENDATIONS -->
+    <section class="card task-selector-card">
+      <div class="card-header">
+        <div>
+          <h2>Chọn chế độ xử lý (Mỗi chế độ sẽ tự đề xuất mô hình AI phù hợp nhất)</h2>
+          <p id="taskModeDesc" class="muted">Đang tải danh sách chế độ...</p>
+        </div>
+        <span id="localFaceBadge" class="badge badge-info">Kiểm tra InsightFace...</span>
+      </div>
+
+      <div id="taskModesGrid" class="task-mode-grid"></div>
+
+      <!-- Dynamic Recommendations for selected Task Mode -->
+      <div class="rec-panel">
+        <div class="rec-header">
+          <strong>Đề xuất mô hình tối ưu cho chế độ này</strong>
+          <span class="muted">Nhấn 1 nút để áp dụng ngay cấu hình khuyên dùng</span>
+        </div>
+        <div id="recommendationsList" class="rec-grid"></div>
+      </div>
+    </section>
+
+    <form id="jobForm" class="workspace-grid">
+      <input type="hidden" id="taskModeInput" name="task_mode" value="full_swap" />
+
+      <!-- LEFT COLUMN: INPUT MEDIA -->
+      <section class="card panel-inputs">
+        <div class="card-header">
+          <h2>1. Dữ liệu đầu vào</h2>
+          <span class="badge badge-info">Ảnh + Video / Link</span>
+        </div>
+
+        <!-- Person / Face Image -->
+        <div class="field-group" id="personFieldGroup">
+          <label class="field-label" id="personFieldLabel">
+            Ảnh nhân vật <span class="req">*Bắt buộc</span>
+          </label>
+          <div class="dropzone" id="personDropzone">
+            <input type="file" id="personInput" name="person_image" accept="image/*" hidden />
+            <div class="dropzone-placeholder" id="personPlaceholder">
+              <div class="dz-icon">👤</div>
+              <strong id="personDzTitle">Kéo thả hoặc nhấn chọn ảnh người</strong>
+              <span id="personDzHint">Khuyên dùng ảnh rõ mặt, thấy rõ dáng người (JPG/PNG/WEBP)</span>
+            </div>
+            <img id="personPreview" class="preview-media hidden" alt="Preview nhân vật" />
+            <button type="button" class="btn-clear hidden" id="clearPerson">✕</button>
+          </div>
+        </div>
+
+        <!-- Garment Image (Optional / Required / Hidden depending on task_mode) -->
+        <div class="field-group" id="garmentFieldGroup">
+          <div class="label-row">
+            <label class="field-label" id="garmentFieldLabel">
+              Ảnh bộ quần áo <span class="opt">(Tùy chọn — bỏ trống sẽ giữ đồ mặc định)</span>
+            </label>
+          </div>
+          <div class="dropzone dropzone-compact" id="garmentDropzone">
+            <input type="file" id="garmentInput" name="garment_image" accept="image/*" hidden />
+            <div class="dropzone-placeholder" id="garmentPlaceholder">
+              <div class="dz-icon">👕</div>
+              <strong>Kéo thả ảnh quần áo muốn thay</strong>
+              <span>Hỗ trợ ảnh áo/quần/váy trải phẳng hoặc ảnh người mẫu mặc</span>
+            </div>
+            <img id="garmentPreview" class="preview-media hidden" alt="Preview quần áo" />
+            <button type="button" class="btn-clear hidden" id="clearGarment">✕</button>
+          </div>
+
+          <div class="sub-field hidden" id="garmentCategoryRow">
+            <label for="garmentCategory">Loại trang phục</label>
+            <select id="garmentCategory" name="garment_category">
+              <option value="auto" selected>Tự động nhận diện (Khuyên dùng)</option>
+              <option value="tops">Áo (Tops)</option>
+              <option value="bottoms">Quần / Chân váy (Bottoms)</option>
+              <option value="one-pieces">Váy liền / Nguyên bộ (One-pieces)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Driving Dance Video: 3 Tabs (Upload / TikTok / YouTube) -->
+        <div class="field-group">
+          <label class="field-label">
+            Video nhảy gốc <span class="req">*Bắt buộc</span>
+          </label>
+          <div class="tabs tabs-3">
+            <button type="button" class="tab active" data-tab="upload">Tải file (.mp4)</button>
+            <button type="button" class="tab" data-tab="tiktok">Link TikTok</button>
+            <button type="button" class="tab" data-tab="youtube">Link YouTube</button>
+          </div>
+
+          <div id="tabUpload" class="tab-content active">
+            <div class="dropzone dropzone-compact" id="videoDropzone">
+              <input type="file" id="videoInput" name="driving_video" accept="video/*" hidden />
+              <div class="dropzone-placeholder" id="videoPlaceholder">
+                <div class="dz-icon">🎬</div>
+                <strong>Kéo thả hoặc nhấn chọn video nhảy (.mp4, .mov)</strong>
+                <span>Nên chọn clip 1 người nhảy rõ toàn thân, dài 5–20 giây</span>
+              </div>
+              <video id="videoPreview" class="preview-media hidden" controls muted playsinline></video>
+              <button type="button" class="btn-clear hidden" id="clearVideo">✕</button>
+            </div>
+          </div>
+
+          <div id="tabTiktok" class="tab-content">
+            <input
+              type="url"
+              id="tiktokUrlInput"
+              class="text-input"
+              placeholder="https://www.tiktok.com/@username/video/..."
+            />
+            <p class="hint">Hỗ trợ link TikTok đầy đủ hoặc link rút gọn <code>vt.tiktok.com</code> (tự tải video &amp; nhạc gốc qua <code>yt-dlp</code>).</p>
+          </div>
+
+          <div id="tabYoutube" class="tab-content">
+            <input
+              type="url"
+              id="youtubeUrlInput"
+              class="text-input"
+              placeholder="https://www.youtube.com/shorts/... hoặc https://www.youtube.com/watch?v=..."
+            />
+            <p class="hint">Hỗ trợ cả <strong>YouTube Shorts</strong> và <strong>Video YouTube thường</strong>. Dùng ô <em>Bắt đầu từ giây</em> bên phải để cắt đúng đoạn điệp khúc nhảy!</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- MIDDLE/RIGHT COLUMN: AI CONFIG & ENGINE SELECTION -->
+      <section class="card panel-config">
+        <div class="card-header">
+          <h2>2. Tùy chỉnh Engine AI &amp; Bối cảnh</h2>
+          <div id="costEstimateBadge" class="cost-pill">Ước tính: —</div>
+        </div>
+
+        <!-- 3 Background Modes -->
+        <div class="field-group" id="bgModesFieldGroup">
+          <label class="field-label">Chế độ bối cảnh (Background) — 3 lựa chọn</label>
+          <div id="bgModesContainer" class="bg-mode-grid"></div>
+          <input type="hidden" id="backgroundModeInput" name="background_mode" value="video_bg" />
+        </div>
+
+        <!-- Stage 1: VTON Provider -->
+        <div class="field-group" id="vtonProviderGroup">
+          <div class="label-row">
+            <label class="field-label" for="vtonProvider">Bước 1: Mô hình Thay Quần Áo (Virtual Try-On)</label>
+            <span id="vtonTierBadge" class="tier-badge tier-free">FREE</span>
+          </div>
+          <select id="vtonProvider" name="vton_provider" class="select-input"></select>
+          <p id="vtonDesc" class="provider-desc"></p>
+        </div>
+
+        <!-- Stage 2: Motion / FaceSwap Provider -->
+        <div class="field-group">
+          <div class="label-row">
+            <label class="field-label" id="motionProviderLabel" for="motionProvider">
+              Bước 2: Mô hình Chuyển Động / Thay Mặt
+            </label>
+            <span id="motionTierBadge" class="tier-badge tier-paid">PAID</span>
+          </div>
+          <select id="motionProvider" name="motion_provider" class="select-input"></select>
+          <p id="motionDesc" class="provider-desc"></p>
+        </div>
+
+        <!-- Stage 3: Final video sharpening / upscaling -->
+        <div class="field-group" id="enhanceGroup">
+          <div class="label-row">
+            <label class="field-label" for="enhanceProvider">Bước 3: Tăng độ nét video cuối</label>
+            <span id="enhanceTierBadge" class="tier-badge tier-free">MIỄN PHÍ</span>
+          </div>
+          <div class="controls-row">
+            <select id="enhanceProvider" name="enhance_provider" class="select-input"></select>
+            <select id="enhanceResolution" name="enhance_resolution" class="select-input" title="Độ phân giải xuất"></select>
+          </div>
+          <p id="enhanceDesc" class="provider-desc"></p>
+        </div>
+
+        <!-- Fine Controls -->
+        <div class="controls-row-3">
+          <div class="field-group">
+            <label class="field-label" for="resolution">Độ phân giải</label>
+            <select id="resolution" name="resolution" class="select-input">
+              <option value="480p">480p (Nhanh &amp; rẻ)</option>
+              <option value="720p" selected>720p (Cân bằng)</option>
+              <option value="1080p">1080p (Full HD)</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="startTime">Bắt đầu từ (giây)</label>
+            <input type="number" id="startTime" name="start_time" class="text-input" min="0" step="0.5" value="0" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="maxDuration">Độ dài tối đa (s)</label>
+            <input type="number" id="maxDuration" name="max_duration" class="text-input" min="3" max="120" value="10" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="promptInput">Prompt mô tả thêm (Tùy chọn — dùng cho Kling / Wan)</label>
+          <input
+            type="text"
+            id="promptInput"
+            name="prompt"
+            class="text-input"
+            placeholder="VD: ánh sáng tự nhiên, sắc nét, không méo tay, phong cách quay điện thoại 4K..."
+          />
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="keepAudio" name="keep_audio" checked />
+          <span>Tự động ghép lại âm thanh / nhạc gốc từ video TikTok / YouTube bằng ffmpeg</span>
+        </label>
+
+        <div id="comboNotesBox" class="warning-box hidden"></div>
+        <div id="keyWarningBox" class="warning-box hidden"></div>
+
+        <button type="submit" id="btnSubmit" class="btn btn-primary btn-lg">
+          Bắt đầu tạo Video AI
+        </button>
+      </section>
+    </form>
+
+    <!-- LIVE JOB PROGRESS & RESULT -->
+    <section id="resultSection" class="card result-card hidden">
+      <div class="card-header">
+        <div>
+          <h2>3. Tiến trình &amp; Kết quả</h2>
+          <p id="jobMetaLine" class="muted"></p>
+        </div>
+        <span id="jobStatusBadge" class="status-pill">Đang chạy</span>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-bar">
+          <div id="progressFill" class="progress-fill" style="width: 0%"></div>
+        </div>
+        <div class="progress-info">
+          <span id="progressText">Đang khởi tạo...</span>
+          <span id="progressPct">0%</span>
+        </div>
+      </div>
+
+      <div class="result-grid">
+        <div class="result-box" id="tryonResultBox">
+          <h3>Ảnh nhân vật / Sau bước thay quần áo (Bước 1)</h3>
+          <div class="media-frame">
+            <img id="resTryonImg" class="hidden" alt="Ảnh nhân vật / thử đồ" />
+            <div id="resTryonEmpty" class="empty-note">Giữ quần áo mặc định hoặc đang chờ xử lý...</div>
+          </div>
+        </div>
+
+        <div class="result-box">
+          <h3>Video kết quả (Bước 2 + Nhạc gốc)</h3>
+          <div class="media-frame">
+            <video id="resFinalVideo" class="hidden" controls playsinline></video>
+            <div id="resVideoEmpty" class="empty-note">Video sẽ hiển thị tại đây ngay khi render xong...</div>
+          </div>
+          <div class="result-actions hidden" id="resultActions">
+            <a id="btnDownloadVideo" class="btn btn-primary" download="dance_result.mp4">Tải video MP4</a>
+          </div>
+        </div>
+      </div>
+
+      <details class="logs-box" open>
+        <summary>Nhật ký xử lý chi tiết (Logs)</summary>
+        <pre id="jobLogs"></pre>
+      </details>
+    </section>
+
+    <!-- HISTORY -->
+    <section class="card history-card">
+      <div class="card-header">
+        <h2>Lịch sử video đã tạo</h2>
+        <button id="btnRefreshHistory" class="btn btn-ghost btn-sm">Làm mới</button>
+      </div>
+      <div id="historyList" class="history-grid">
+        <p class="muted">Chưa có tác vụ nào.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- API & LOCAL SETTINGS MODAL -->
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-backdrop" id="closeSettingsBackdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2>Cài đặt API Key, FaceFusion &amp; Cloud GPU</h2>
+        <button type="button" class="btn-close" id="btnCloseSettings">✕</button>
+      </div>
+      <p class="muted">
+        Cấu hình được lưu cục bộ trên trình duyệt của bạn (<code>localStorage</code>) hoặc điền trong file <code>.env</code>.
+      </p>
+
+      <div class="field-group">
+        <label class="field-label">fal.ai API Key (FASHN, Kling v2.6/v3, Wan 2.2 Animate, PixVerse Swap)</label>
+        <input type="password" id="cfgFalKey" class="text-input" placeholder="key_id:key_secret..." />
+        <span class="hint">Lấy key tại <a href="https://fal.ai/dashboard/keys" target="_blank" rel="noreferrer">fal.ai/dashboard/keys</a></span>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Viggle AI API Key (Viggle Mix / Remake — giá rẻ ~$0.01/s)</label>
+        <input type="password" id="cfgViggleKey" class="text-input" placeholder="sk-..." />
+        <span class="hint">Lấy key tại <a href="https://viggle.ai/developers" target="_blank" rel="noreferrer">viggle.ai/developers</a></span>
+      </div>
+
+      <hr class="divider" />
+
+      <div class="field-group">
+        <label class="field-label">FaceFusion Local Directory (Tùy chọn — dùng cho engine FaceFusion CLI)</label>
+        <input type="text" id="cfgFaceFusionDir" class="text-input" placeholder="C:\AI\facefusion" />
+        <span class="hint">Đường dẫn thư mục chứa <code>facefusion.py</code>. (InsightFace Local chạy sẵn không cần điền mục này!)</span>
+      </div>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="cfgEnableFaceEnhance" checked />
+        <span>Bật Face Enhancer (GFPGAN) khi chạy FaceFusion Local</span>
+      </label>
+
+      <div class="field-group">
+        <label class="field-label">Self-Host / Google Colab GPU URL (Miễn phí Open-Source)</label>
+        <input type="url" id="cfgSelfHostUrl" class="text-input" placeholder="https://xxxx.trycloudflare.com" />
+        <span class="hint">Mở file <code>colab/free_gpu_server.ipynb</code> trên Google Colab để lấy link này.</span>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Hugging Face Token (Tùy chọn — tăng quota ZeroGPU miễn phí)</label>
+        <input type="password" id="cfgHfToken" class="text-input" placeholder="hf_..." />
+      </div>
+
+      <div class="controls-row">
+        <div class="field-group">
+          <label class="field-label">Custom HF Space (VTON — CatVTON / Leffa)</label>
+          <input type="text" id="cfgHfVtonSpace" class="text-input" placeholder="zhengchong/CatVTON" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Custom HF Space (VTON — IDM-VTON)</label>
+          <input type="text" id="cfgHfIdmSpace" class="text-input" placeholder="yisol/IDM-VTON" />
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Custom HF Space (Video — Wan 2.2 Animate)</label>
+        <input type="text" id="cfgHfMotionSpace" class="text-input" placeholder="alexnasa/Wan2.2-Animate-ZEROGPU" />
+        <span class="hint">Bỏ trống để dùng Space mặc định. Space chính thức <code>Wan-AI/Wan2.2-Animate</code> hiện không còn công khai.</span>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="btnCancelSettings">Đóng</button>
+        <button type="button" class="btn btn-primary" id="btnSaveSettings">Lưu cấu hình</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
